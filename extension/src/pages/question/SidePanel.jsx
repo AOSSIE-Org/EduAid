@@ -3,12 +3,14 @@ import ReactDOM from "react-dom";
 import { PDFDocument } from 'pdf-lib';
 import "../../index.css";
 import logo from "../../assets/aossie_logo.webp";
+import { fetchWithTimeout } from "../../utils/fetchWithTimeout";
 
 function SidePanel() {
   const [qaPairs, setQaPairs] = useState([]);
   const [questionType, setQuestionType] = useState(
     localStorage.getItem("selectedQuestionType")
   );
+  const [formError, setFormError] = useState("");
 
   function shuffleArray(array) {
     for (let i = array.length - 1; i > 0; i--) {
@@ -102,23 +104,34 @@ function SidePanel() {
   }, []);
 
   const generateGoogleForm = async () => {
-    const response = await fetch("http://localhost:5000/generate_gform", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        qa_pairs: qaPairs,
-        question_type: questionType,
-      }),
-    });
+    setFormError("");
+    try {
+      const response = await fetchWithTimeout("http://localhost:5000/generate_gform", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          qa_pairs: qaPairs,
+          question_type: questionType,
+        }),
+      });
 
-    if (response.ok) {
-      const result = await response.json();
-      const formUrl = result.form_link;
-      window.open(formUrl, "_blank");
-    } else {
-      console.error("Failed to generate Google Form");
+      if (response.ok) {
+        const result = await response.json();
+        const formUrl = result.form_link;
+        window.open(formUrl, "_blank");
+      } else {
+        console.error("Failed to generate Google Form");
+        setFormError("Failed to generate Google Form. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error generating Google Form:", error);
+      setFormError(
+        error?.name === "TimeoutError" || error?.name === "AbortError"
+          ? "Request timed out while generating Google Form. Please try again."
+          : "Failed to generate Google Form. Please try again."
+      );
     }
   };
 
@@ -267,6 +280,11 @@ function SidePanel() {
                 );
               })}
           </div>
+          {formError && (
+            <div role="alert" className="text-red-400 text-sm text-center mx-2 my-1">
+              {formError}
+            </div>
+          )}
           <div className="items-center flex justify-center gap-6 mx-auto">
           <button
               className="bg-[#161E1E] my-2 text-white px-2 py-2 rounded-xl"

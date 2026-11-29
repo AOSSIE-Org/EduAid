@@ -6,6 +6,7 @@ import stars from "../../assets/stars.png";
 import cloud from "../../assets/cloud.png";
 import arrow from "../../assets/arrow.png";
 import { FaClipboard , FaWikipediaW  } from "react-icons/fa";
+import { fetchWithTimeout } from "../../utils/fetchWithTimeout";
 
 function Second() {
   const [text, setText] = useState("");
@@ -39,7 +40,7 @@ function Second() {
       formData.append('file', file);
 
       try {
-        const response = await fetch('http://localhost:5000/upload', {
+        const response = await fetchWithTimeout('http://localhost:5000/upload', {
           method: 'POST',
           body: formData,
         });
@@ -66,7 +67,7 @@ function Second() {
     // Check if a Google Doc URL is provided
     if (docUrl) {
       try {
-        const response = await fetch('http://localhost:5000/get_content', {
+        const response = await fetchWithTimeout('http://localhost:5000/get_content', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -136,7 +137,7 @@ function Second() {
         max_questions: numQuestions,
         use_mediawiki: isToggleOn
       });
-      const response = await fetch(`http://localhost:5000/${endpoint}`, {
+      const response = await fetchWithTimeout(`http://localhost:5000/${endpoint}`, {
         method: "POST",
         body: formData,
         headers: {

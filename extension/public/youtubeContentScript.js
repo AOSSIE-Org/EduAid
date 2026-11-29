@@ -9,8 +9,12 @@ function getYouTubeVideoId() {
     
     if (videoId) {
         console.log("Extracted YouTube Video ID:", videoId);
-        
-        fetch(`http://localhost:5000/getTranscript?videoId=${videoId}`)
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 120000);
+
+        fetch(`http://localhost:5000/getTranscript?videoId=${videoId}`, {
+            signal: controller.signal,
+        })
             .then(response => response.json())
             .then(data => {
                 if (data.transcript) {
@@ -25,6 +29,9 @@ function getYouTubeVideoId() {
             })
             .catch(error => {
                 console.error("Error fetching transcript:", error);
+            })
+            .finally(() => {
+                clearTimeout(timeoutId);
             });
     }
 })();

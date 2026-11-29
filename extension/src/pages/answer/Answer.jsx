@@ -6,6 +6,7 @@ import stars from "../../assets/stars.png";
 import { FaClipboard } from "react-icons/fa";
 import Switch from "react-switch"
 import { FaQuestionCircle, FaClipboardList } from "react-icons/fa"; // Icons for the dropdown
+import { fetchWithTimeout } from "../../utils/fetchWithTimeout";
 
 const Answer = () => {
   const [context, setContext] = useState("");
@@ -87,12 +88,12 @@ const Answer = () => {
   
     try {
       const responses = await Promise.all([
-        fetch("http://localhost:5000/get_boolean_answer", {
+        fetchWithTimeout("http://localhost:5000/get_boolean_answer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ input_text: context, input_question: booleanQuestions }),
         }),
-        fetch("http://localhost:5000/get_mcq_answer", {
+        fetchWithTimeout("http://localhost:5000/get_mcq_answer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -101,7 +102,7 @@ const Answer = () => {
             input_options: mcqQuestions.map((q) => q.options),
           }),
         }),
-        fetch("http://localhost:5000/get_shortq_answer", {
+        fetchWithTimeout("http://localhost:5000/get_shortq_answer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ input_text: context, input_question: shortQuestions }),

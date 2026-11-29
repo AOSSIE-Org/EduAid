@@ -6,14 +6,17 @@ import starsImg from "../assets/stars.png";
 import arrow from "../assets/arrow.png";
 import gitStar from "../assets/gitStar.png";
 import { FaGithub } from 'react-icons/fa';
+import { fetchWithTimeout } from "../utils/fetchWithTimeout";
 
 function Popup() {
   const [stars, setStars] = useState(null);
   const [error, setError] = useState("");
 
   async function fetchGitHubStars() {
-    const response = await fetch(
-      "https://api.github.com/repos/AOSSIE-Org/EduAid"
+    const response = await fetchWithTimeout(
+      "https://api.github.com/repos/AOSSIE-Org/EduAid",
+      {},
+      15000
     );
     if (!response.ok) {
       throw new Error("Failed to fetch stars");
