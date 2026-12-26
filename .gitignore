@@ -28,3 +28,6 @@ backend/service_account_key.json
 venv
 backend/Eduaid
 .DS_Store
+# Local Python environment and downloaded model archive
+.venv/
+backend/s2v_reddit_2015_md.tar.gz
