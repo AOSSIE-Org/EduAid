@@ -194,7 +194,7 @@ def test_empty_json_returns_json_error():
     response = requests.post(f'{BASE_URL}/get_mcq', json={})
 
     assert response.status_code == 400
-    assert response.is_json
+    assert response.headers.get('Content-Type', '').startswith('application/json')
     assert 'error' in response.json()
     assert 'message' in response.json()
 
@@ -206,7 +206,7 @@ def test_invalid_json_returns_json_error():
     )
 
     assert response.status_code == 400
-    assert response.is_json
+    assert response.headers.get('Content-Type', '').startswith('application/json')
     assert 'error' in response.json()
     assert 'message' in response.json()
 
@@ -219,7 +219,7 @@ def test_unsupported_content_type_returns_json_error():
     )
 
     assert response.status_code == 415
-    assert response.is_json
+    assert response.headers.get('Content-Type', '').startswith('application/json')
     assert 'error' in response.json()
     assert 'message' in response.json()
 
@@ -228,7 +228,7 @@ def test_unknown_endpoint_returns_json_error():
     response = requests.get(f'{BASE_URL}/unknown_endpoint')
 
     assert response.status_code == 404
-    assert response.is_json
+    assert response.headers.get('Content-Type', '').startswith('application/json')
     assert 'error' in response.json()
     assert 'message' in response.json()
 
@@ -237,7 +237,7 @@ def test_unsupported_method_returns_json_error():
     response = requests.post(f'{BASE_URL}/getTranscript')
 
     assert response.status_code == 405
-    assert response.is_json
+    assert response.headers.get('Content-Type', '').startswith('application/json')
     assert 'error' in response.json()
     assert 'message' in response.json()
     assert 'GET' in response.headers.get('Allow', '')
