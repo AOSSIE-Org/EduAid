@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from pprint import pprint
 import nltk
@@ -26,9 +27,32 @@ from apiclient import discovery
 from httplib2 import Http
 from oauth2client import client, file, tools
 from mediawikiapi import MediaWikiAPI
+from error_handlers import register_error_handlers
 
 app = Flask(__name__)
 CORS(app)
+register_error_handlers(app)
+def json_error(error, message, status_code):
+    return jsonify({"error": error, "message": message}), status_code
+
+
+def get_json_dict():
+    data = request.get_json()
+    if not isinstance(data, dict):
+        return None, json_error("Bad Request", "Request body must be a JSON object.", 400)
+    return data, None
+
+
+def validate_input_text(data):
+    input_text = data.get("input_text", "")
+    if not isinstance(input_text, str) or not input_text.strip():
+        return None, json_error(
+            "Bad Request",
+            "input_text is required and must be a non-empty string.",
+            400,
+        )
+    return input_text, None
+
 print("Starting Flask App...")
 
 SERVICE_ACCOUNT_FILE = './service_account_key.json'
@@ -54,8 +78,12 @@ def process_input_text(input_text, use_mediawiki):
 
 @app.route("/get_mcq", methods=["POST"])
 def get_mcq():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     max_questions = data.get("max_questions", 4)
     input_text = process_input_text(input_text, use_mediawiki)
@@ -68,8 +96,12 @@ def get_mcq():
 
 @app.route("/get_boolq", methods=["POST"])
 def get_boolq():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     max_questions = data.get("max_questions", 4)
     input_text = process_input_text(input_text, use_mediawiki)
@@ -82,8 +114,12 @@ def get_boolq():
 
 @app.route("/get_shortq", methods=["POST"])
 def get_shortq():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     max_questions = data.get("max_questions", 4)
     input_text = process_input_text(input_text, use_mediawiki)
@@ -97,53 +133,75 @@ def get_shortq():
 @app.route("/get_shortq_llm", methods=["POST"])
 def get_shortq_llm():
     try:
-        data = request.get_json()
-        input_text = data.get("input_text", "")
+        data, err = get_json_dict()
+        if err:
+            return err
+        input_text, err = validate_input_text(data)
+        if err:
+            return err
         use_mediawiki = data.get("use_mediawiki", 0)
         max_questions = data.get("max_questions", 4)
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_short_questions(input_text, max_questions)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_shortq_llm: %s", e)
-        return jsonify({"error": "Internal server error"}), 500
+        return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
 
 
 @app.route("/get_mcq_llm", methods=["POST"])
 def get_mcq_llm():
     try:
-        data = request.get_json()
-        input_text = data.get("input_text", "")
+        data, err = get_json_dict()
+        if err:
+            return err
+        input_text, err = validate_input_text(data)
+        if err:
+            return err
         use_mediawiki = data.get("use_mediawiki", 0)
         max_questions = data.get("max_questions", 4)
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_mcq_questions(input_text, max_questions)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_mcq_llm: %s", e)
-        return jsonify({"error": "Internal server error"}), 500
+        return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
 
 
 @app.route("/get_boolq_llm", methods=["POST"])
 def get_boolq_llm():
     try:
-        data = request.get_json()
-        input_text = data.get("input_text", "")
+        data, err = get_json_dict()
+        if err:
+            return err
+        input_text, err = validate_input_text(data)
+        if err:
+            return err
         use_mediawiki = data.get("use_mediawiki", 0)
         max_questions = data.get("max_questions", 4)
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_boolean_questions(input_text, max_questions)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_boolq_llm: %s", e)
-        return jsonify({"error": "Internal server error"}), 500
+        return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
 
 
 @app.route("/get_problems_llm", methods=["POST"])
 def get_problems_llm():
     try:
-        data = request.get_json()
-        input_text = data.get("input_text", "")
+        data, err = get_json_dict()
+        if err:
+            return err
+        input_text, err = validate_input_text(data)
+        if err:
+            return err
         use_mediawiki = data.get("use_mediawiki", 0)
         mcq_count = data.get("max_questions_mcq", 2)
         bool_count = data.get("max_questions_boolq", 2)
@@ -151,15 +209,21 @@ def get_problems_llm():
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_all_questions(input_text, mcq_count, bool_count, short_count)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_problems_llm: %s", e)
-        return jsonify({"error": "Internal server error"}), 500
+        return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
 
 
 @app.route("/get_problems", methods=["POST"])
 def get_problems():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     max_questions_mcq = data.get("max_questions_mcq", 4)
     max_questions_boolq = data.get("max_questions_boolq", 4)
@@ -180,10 +244,18 @@ def get_problems():
 
 @app.route("/get_mcq_answer", methods=["POST"])
 def get_mcq_answer():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     input_questions = data.get("input_question", [])
     input_options = data.get("input_options", [])
+    if not isinstance(input_questions, list):
+        return json_error("Bad Request", "input_question must be a list.", 400)
+    if not isinstance(input_options, list) or not all(isinstance(options, list) for options in input_options):
+        return json_error("Bad Request", "input_options must be a list of lists.", 400)
     outputs = []
 
     if not input_questions or not input_options or len(input_questions) != len(input_options):
@@ -213,9 +285,15 @@ def get_mcq_answer():
 
 @app.route("/get_shortq_answer", methods=["POST"])
 def get_answer():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     input_questions = data.get("input_question", [])
+    if not isinstance(input_questions, list):
+        return json_error("Bad Request", "input_question must be a list.", 400)
     answers = []
     for question in input_questions:
         qa_response = qa_model(question=question, context=input_text)
@@ -226,9 +304,15 @@ def get_answer():
 
 @app.route("/get_boolean_answer", methods=["POST"])
 def get_boolean_answer():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     input_questions = data.get("input_question", [])
+    if not isinstance(input_questions, list):
+        return json_error("Bad Request", "input_question must be a list.", 400)
     output = []
 
     for question in input_questions:
@@ -246,24 +330,30 @@ def get_boolean_answer():
 @app.route('/get_content', methods=['POST'])
 def get_content():
     try:
-        data = request.get_json()
+        data, err = get_json_dict()
+        if err:
+            return err
         document_url = data.get('document_url')
         if not document_url:
-            return jsonify({'error': 'Document URL is required'}), 400
+            return json_error('Bad Request', 'Document URL is required.', 400)
 
         text = docs_service.get_document_content(document_url)
         return jsonify(text)
     except ValueError as e:
         app.logger.exception("ValueError in /get_content: %s", e)
-        return jsonify({'error': 'Bad request'}), 400
+        return json_error('Bad Request', 'Invalid document URL or request.', 400)
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Unhandled exception in /get_content: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+        return json_error('Internal Server Error', 'An unexpected server error occurred.', 500)
 
 
 @app.route("/generate_gform", methods=["POST"])
 def generate_gform():
-    data = request.get_json()
+    data, err = get_json_dict()
+    if err:
+        return err
     qa_pairs = data.get("qa_pairs", "")
     question_type = data.get("question_type", "")
     SCOPES = "https://www.googleapis.com/auth/forms.body"
@@ -432,8 +522,12 @@ def generate_gform():
 
 @app.route("/get_shortq_hard", methods=["POST"])
 def get_shortq_hard():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     input_text = process_input_text(input_text,use_mediawiki)
     input_questions = data.get("input_question", [])
@@ -450,8 +544,12 @@ def get_shortq_hard():
 
 @app.route("/get_mcq_hard", methods=["POST"])
 def get_mcq_hard():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     input_text = process_input_text(input_text,use_mediawiki)
     input_questions = data.get("input_question", [])
@@ -466,8 +564,12 @@ def get_mcq_hard():
 
 @app.route("/get_boolq_hard", methods=["POST"])
 def get_boolq_hard():
-    data = request.get_json()
-    input_text = data.get("input_text", "")
+    data, err = get_json_dict()
+    if err:
+        return err
+    input_text, err = validate_input_text(data)
+    if err:
+        return err
     use_mediawiki = data.get("use_mediawiki", 0)
     input_questions = data.get("input_question", [])
 
@@ -488,19 +590,19 @@ def get_boolq_hard():
 @app.route('/upload', methods=['POST'])
 def upload_file():
     if 'file' not in request.files:
-        return jsonify({"error": "No file part"}), 400
+        return json_error("Bad Request", "No file part.", 400)
 
     file = request.files['file']
 
     if file.filename == '':
-        return jsonify({"error": "No selected file"}), 400
+        return json_error("Bad Request", "No selected file.", 400)
 
     content = file_processor.process_file(file)
     
     if content:
         return jsonify({"content": content})
     else:
-        return jsonify({"error": "Unsupported file type or error processing file"}), 400
+        return json_error("Bad Request", "Unsupported file type or error processing file.", 400)
 
 @app.route("/", methods=["GET"])
 def hello():
@@ -537,7 +639,7 @@ def clean_transcript(file_path):
 def get_transcript():
     video_id = request.args.get('videoId')
     if not video_id:
-        return jsonify({"error": "No video ID provided"}), 400
+        return json_error("Bad Request", "No video ID provided.", 400)
 
     subprocess.run(["yt-dlp", "--write-auto-sub", "--sub-lang", "en", "--skip-download",
                 "--sub-format", "vtt", "-o", f"subtitles/{video_id}.vtt", f"https://www.youtube.com/watch?v={video_id}"],
@@ -546,7 +648,7 @@ def get_transcript():
     # Find the latest .vtt file in the "subtitles" folder
     subtitle_files = glob.glob("subtitles/*.vtt")
     if not subtitle_files:
-        return jsonify({"error": "No subtitles found"}), 404
+        return json_error("Not Found", "No subtitles found.", 404)
 
     latest_subtitle = max(subtitle_files, key=os.path.getctime)
     transcript_text = clean_transcript(latest_subtitle)

@@ -1,25 +1,26 @@
+import os
 import requests
 import json
 
-BASE_URL = 'http://localhost:5000'
+BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:5000")
 
 # Shared input text for all endpoints
 input_text = '''
-    Artificial intelligence (AI) is the simulation of human intelligence processes 
-    by machines, especially computer systems. These processes include learning 
-    (the acquisition of information and rules for using the information), reasoning 
+    Artificial intelligence (AI) is the simulation of human intelligence processes
+    by machines, especially computer systems. These processes include learning
+    (the acquisition of information and rules for using the information), reasoning
     (using rules to reach approximate or definite conclusions), and self-correction.
-    
-    AI applications include speech recognition, natural language processing, 
-    machine vision, expert systems, and robotics. Machine learning, a subset of AI, 
-    focuses on the development of algorithms that can learn from and make predictions 
+
+    AI applications include speech recognition, natural language processing,
+    machine vision, expert systems, and robotics. Machine learning, a subset of AI,
+    focuses on the development of algorithms that can learn from and make predictions
     or decisions based on data.
-    
-    Deep learning, a technique within machine learning, involves neural networks 
-    with many layers (hence the term "deep"). It has revolutionized AI by enabling 
+
+    Deep learning, a technique within machine learning, involves neural networks
+    with many layers (hence the term "deep"). It has revolutionized AI by enabling
     complex pattern recognition and data processing tasks.
-    
-    Ethical considerations in AI include issues of bias in algorithms, privacy concerns 
+
+    Ethical considerations in AI include issues of bias in algorithms, privacy concerns
     with data collection, and the impact of AI on jobs and society as a whole.
 '''
 
@@ -117,20 +118,20 @@ def test_get_problems_llm():
     print(f'/get_problems_llm Response: {response}')
     assert 'output' in response
     assert len(response['output']) == 3  # Should have 1 of each type
-    
+
     # Check that we have all three types
     types_found = set()
     for item in response['output']:
         assert 'type' in item
         types_found.add(item['type'])
-        
+
         if item['type'] == 'mcq':
             assert 'question' in item and 'options' in item and 'correct_answer' in item
         elif item['type'] == 'boolean':
             assert 'question' in item and 'answer' in item
         elif item['type'] == 'short_answer':
             assert 'question' in item and 'answer' in item
-    
+
     assert types_found == {'mcq', 'boolean', 'short_answer'}
     print(f"  Generated mixed question set with {len(response['output'])} questions via Qwen3-0.6B LLM")
 
@@ -188,6 +189,59 @@ def make_post_request(endpoint, data):
     headers = {'Content-Type': 'application/json'}
     response = requests.post(url, headers=headers, data=json.dumps(data))
     return response.json()
+
+
+def test_empty_json_returns_json_error():
+    response = requests.post(f'{BASE_URL}/get_mcq', json={})
+
+    assert response.status_code == 400
+    assert response.headers.get('Content-Type', '').startswith('application/json')
+    assert 'error' in response.json()
+    assert 'message' in response.json()
+
+def test_invalid_json_returns_json_error():
+    response = requests.post(
+        f'{BASE_URL}/get_mcq',
+        data='{invalid json',
+        headers={'Content-Type': 'application/json'}
+    )
+
+    assert response.status_code == 400
+    assert response.headers.get('Content-Type', '').startswith('application/json')
+    assert 'error' in response.json()
+    assert 'message' in response.json()
+
+
+def test_unsupported_content_type_returns_json_error():
+    response = requests.post(
+        f'{BASE_URL}/get_mcq',
+        data='input_text=hello',
+        headers={'Content-Type': 'text/plain'}
+    )
+
+    assert response.status_code == 415
+    assert response.headers.get('Content-Type', '').startswith('application/json')
+    assert 'error' in response.json()
+    assert 'message' in response.json()
+
+
+def test_unknown_endpoint_returns_json_error():
+    response = requests.get(f'{BASE_URL}/unknown_endpoint')
+
+    assert response.status_code == 404
+    assert response.headers.get('Content-Type', '').startswith('application/json')
+    assert 'error' in response.json()
+    assert 'message' in response.json()
+
+
+def test_unsupported_method_returns_json_error():
+    response = requests.post(f'{BASE_URL}/getTranscript')
+
+    assert response.status_code == 405
+    assert response.headers.get('Content-Type', '').startswith('application/json')
+    assert 'error' in response.json()
+    assert 'message' in response.json()
+    assert 'GET' in response.headers.get('Allow', '')
 
 if __name__ == '__main__':
     test_get_shortq_llm()
