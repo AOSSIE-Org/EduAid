@@ -31,7 +31,7 @@ const Text_Input = () => {
 
       try {
         const data = await apiClient.postFormData("/upload", formData);
-        setText(data.content || data.error);
+        setText(data.content || data.message || data.error);
       } catch (error) {
         console.error("Error uploading file:", error);
         setText("Error uploading file");

@@ -44,7 +44,7 @@ function Second() {
           body: formData,
         });
         const data = await response.json();
-        setText(data.content || data.error);
+        setText(data.content || data.message || data.error);
       } catch (error) {
         console.error('Error uploading file:', error);
         setText('Error uploading file');

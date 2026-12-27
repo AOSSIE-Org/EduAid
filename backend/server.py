@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from pprint import pprint
 import nltk
@@ -143,6 +144,8 @@ def get_shortq_llm():
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_short_questions(input_text, max_questions)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_shortq_llm: %s", e)
         return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
@@ -162,6 +165,8 @@ def get_mcq_llm():
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_mcq_questions(input_text, max_questions)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_mcq_llm: %s", e)
         return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
@@ -181,6 +186,8 @@ def get_boolq_llm():
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_boolean_questions(input_text, max_questions)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_boolq_llm: %s", e)
         return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
@@ -202,6 +209,8 @@ def get_problems_llm():
         input_text = process_input_text(input_text, use_mediawiki)
         questions = llm_generator.generate_all_questions(input_text, mcq_count, bool_count, short_count)
         return jsonify({"output": questions})
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Error in /get_problems_llm: %s", e)
         return json_error("Internal Server Error", "An unexpected server error occurred.", 500)
@@ -243,6 +252,10 @@ def get_mcq_answer():
         return err
     input_questions = data.get("input_question", [])
     input_options = data.get("input_options", [])
+    if not isinstance(input_questions, list):
+        return json_error("Bad Request", "input_question must be a list.", 400)
+    if not isinstance(input_options, list) or not all(isinstance(options, list) for options in input_options):
+        return json_error("Bad Request", "input_options must be a list of lists.", 400)
     outputs = []
 
     if not input_questions or not input_options or len(input_questions) != len(input_options):
@@ -279,6 +292,8 @@ def get_answer():
     if err:
         return err
     input_questions = data.get("input_question", [])
+    if not isinstance(input_questions, list):
+        return json_error("Bad Request", "input_question must be a list.", 400)
     answers = []
     for question in input_questions:
         qa_response = qa_model(question=question, context=input_text)
@@ -296,6 +311,8 @@ def get_boolean_answer():
     if err:
         return err
     input_questions = data.get("input_question", [])
+    if not isinstance(input_questions, list):
+        return json_error("Bad Request", "input_question must be a list.", 400)
     output = []
 
     for question in input_questions:
@@ -325,6 +342,8 @@ def get_content():
     except ValueError as e:
         app.logger.exception("ValueError in /get_content: %s", e)
         return json_error('Bad Request', 'Invalid document URL or request.', 400)
+    except HTTPException:
+        raise
     except Exception as e:
         app.logger.exception("Unhandled exception in /get_content: %s", e)
         return json_error('Internal Server Error', 'An unexpected server error occurred.', 500)
